@@ -23,6 +23,7 @@ const CreatePage = (() => {
     }
     selectedTree = 1;
     scratchCount = 5;
+    document.getElementById('countValue').textContent = scratchCount;
     activeDiscPos = null;
     document.getElementById('linkResult').classList.remove('show');
 
@@ -96,57 +97,45 @@ const CreatePage = (() => {
   };
 
   function bindCountButtons() {
-    document.getElementById('countDown').addEventListener('click', () => {
+    document.getElementById('countDown').onclick = () => {
       if (scratchCount > 1) scratchCount--;
       document.getElementById('countValue').textContent = scratchCount;
-    });
-    document.getElementById('countUp').addEventListener('click', () => {
+    };
+    document.getElementById('countUp').onclick = () => {
       if (scratchCount < 10) scratchCount++;
       document.getElementById('countValue').textContent = scratchCount;
-    });
-  }
-
-  // 读取裂变来源：从游戏页带过来的父链接 id，用完清掉
-  function getParentLinkId() {
-    const pid = sessionStorage.getItem('merry_parent_link');
-    sessionStorage.removeItem('merry_parent_link');
-    return pid || null;
+    };
   }
 
   function bindGenerate() {
-    const btn = document.getElementById('generateBtn');
-    const newBtn = btn.cloneNode(true);
-    btn.parentNode.replaceChild(newBtn, btn);
-    newBtn.addEventListener('click', async () => {
-      newBtn.textContent = '生成中…';
-      newBtn.disabled = true;
-      try {
-        const linkId = await CloudBase.createLink({
-          treeId: selectedTree,
-          prizes: discConfig,
-          maxScratches: scratchCount,
-        }, getParentLinkId());
+    document.getElementById('generateBtn').onclick = () => {
+      const linkId = LinkStore.createLink({
+        treeId: selectedTree,
+        prizes: discConfig,
+        maxScratches: scratchCount,
+      });
+      const url = `${window.location.origin}${window.location.pathname}#/video?redirect=game&id=${linkId}&treeId=${selectedTree}`;
+      document.getElementById('linkUrl').textContent = url;
+      document.getElementById('linkResult').classList.add('show');
+      document.getElementById('copyBtn').onclick = () => copyLink(url);
+    };
+  }
 
-        // 埋点：创建链接
-        CloudBase.trackEvent('link_created', { linkId });
-        const url = `${window.location.origin}${window.location.pathname}#/video?redirect=game&id=${linkId}&treeId=${selectedTree}`;
-        document.getElementById('linkUrl').textContent = url;
-        document.getElementById('linkResult').classList.add('show');
-        document.getElementById('copyBtn').onclick = () => {
-          navigator.clipboard.writeText(url).then(() => showToast('链接已复制！'));
-        };
-        const myLinks = JSON.parse(localStorage.getItem('merry_my_links') || '[]');
-        myLinks.push({ linkId, treeId: selectedTree, createdAt: Date.now() });
-        localStorage.setItem('merry_my_links', JSON.stringify(myLinks));
-        newBtn.textContent = '✨ 生成专属链接';
-        newBtn.disabled = false;
-      } catch (err) {
-        console.error('生成失败:', err);
-        newBtn.textContent = '✨ 生成专属链接';
-        newBtn.disabled = false;
-        showToast('生成失败：' + (err.message || '请重试'));
-      }
-    });
+  async function copyLink(url) {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('链接已复制！');
+    } catch (err) {
+      // 微信等内置浏览器可能不支持 clipboard API
+      const input = document.createElement('textarea');
+      input.value = url;
+      input.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text;';
+      document.body.appendChild(input);
+      input.select();
+      const ok = document.execCommand('copy');
+      input.remove();
+      showToast(ok ? '链接已复制！' : '复制失败，请换个浏览器试试');
+    }
   }
 
   function renderDiscs() {

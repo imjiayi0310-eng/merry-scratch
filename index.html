@@ -146,8 +146,7 @@
 <div class="toast" id="toast"></div>
 
 <!-- Scripts -->
-<script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js"></script>
-<script src="src/cloudbase.js?v=7"></script>
+<script src="src/link-store.js?v=9"></script>
 <script>
 // ===== 圆片刮擦（内联，避免缓存）=====
 const DiscScratch=(()=>{let sC,sX,rC,rX,aP=null,dD=null,dX=0,dY=0,dR=0,iD=!1,lX=0,lY=0,oR=null,dI=null;
@@ -173,16 +172,17 @@ return{init,activate,capture,deactivate}})();
 const VideoPage=(()=>{let c,r,x;async function s(p){c=document.getElementById('page-video');if(!c)return;c.classList.add('active');r=p.redirect||'game';var v=c.querySelector('video'),sp=c.querySelector('.video-splash'),pb=c.querySelector('.progress-bar'),pt=c.querySelector('.progress-text'),sk=c.querySelector('.video-skip'),id=p.id||'';if(sessionStorage.getItem('mv_'+id)){n(id);return}sp.style.display='flex';v.style.display='none';if(pb)pb.style.width='0%';if(pt)pt.textContent='0%';if(x)x.abort();v.muted=true;x=new XMLHttpRequest();x.open('GET','assets/intro.mp4',true);x.responseType='blob';x.onprogress=e=>{if(e.lengthComputable){var pct=Math.round(e.loaded/e.total*100);if(pb)pb.style.width=pct+'%';if(pt)pt.textContent=pct+'%'}};x.onload=()=>{if(pb)pb.style.width='100%';if(pt)pt.textContent='100%';v.src=URL.createObjectURL(x.response);if(pb)pb.style.width='100%';if(pt)pt.textContent='100%';sp.innerHTML='<div class=\"splash-title\">Merry Scratch</div><div class=\"splash-subtitle\">圣诞刮刮乐</div><div style=\"margin-top:20px;padding:14px 40px;border:1px solid rgba(255,200,140,0.4);border-radius:30px;background:rgba(255,200,140,0.1);color:rgba(255,225,190,0.8);font-size:16px;letter-spacing:3px;cursor:pointer\" id=\"playBtn\">▶ 点击播放</div>';document.getElementById('playBtn').onclick=()=>{sp.style.display='none';v.style.display='block';v.muted=false;v.play().catch(()=>{})}};x.onerror=()=>{sp.style.display='none';v.style.display='none';if(sk)sk.style.display='block'};x.send();v.onended=()=>{sessionStorage.setItem('mv_'+id,'1');n(id)}}function n(id){if(x)x.abort();c.classList.remove('active');c.querySelector('video').pause();var p=id?'id='+id:'';var t=Router.getParams().treeId||'1';Router.navigate('game',p+(p?'&':'')+'treeId='+t)}function h(){if(x)x.abort();if(c)c.classList.remove('active');c.querySelector('video').pause()}window.skipVideo=()=>{if(x)x.abort();var id=Router.getParams().id||'';sessionStorage.setItem('mv_'+id,'1');n(id)};return{show:s,hide:h}})();
 Router.register('video',VideoPage);
 </script>
-<script src="src/pages/create.js?v=8"></script>
-<script src="src/pages/game.js?v=8"></script>
+<script src="src/pages/create.js?v=9"></script>
+<script src="src/pages/game.js?v=9"></script>
 <script>
   // 全局点击处理：首页按钮
   document.querySelectorAll('.home-btn').forEach(btn => {
     const text = btn.textContent.trim();
     btn.addEventListener('click', () => {
       if (text.includes('刮奖链接')) {
-        // TODO: 输入链接或直接演示
-        const id = prompt('请输入刮奖链接 ID（或直接确定进入演示）：') || 'demo';
+        const input = prompt('请粘贴朋友发来的刮奖链接（或直接确定进入演示）：');
+        if (input === null) return;
+        const id = LinkStore.parseId(input) || 'demo';
         Router.navigate('video', `redirect=game&id=${id}&treeId=1`);
       } else if (text.includes('准备惊喜')) {
         Router.navigate('create');

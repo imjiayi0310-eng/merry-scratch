@@ -6,20 +6,19 @@
 
 ## 🎯 在线体验
 
-- **CloudBase 线上版（推荐）**：https://hmyjh12-d8g8lf2oz5b5a1de8-1443654105.tcloudbaseapp.com
-- GitHub Pages（旧版）：https://imjiayi0310-eng.github.io/merry-scratch/
+- https://imjiayi0310-eng.github.io/merry-scratch/
 
 ## ✨ 核心功能
 
 - 手绘圣诞树刮刮卡：手指涂抹刮开，随机揭示圣诞树
 - 全屏黑色画面 + 音效
 - PWA 支持（可离线使用）
-- 数据埋点：链接生成数、刮奖完成率、裂变率
+- 专属链接：自选圣诞树、奖品和次数，生成链接发给朋友
 
 ## 🛠 技术栈
 
 - 前端：Vanilla JS + Canvas + HTML/CSS
-- 后端：腾讯云 CloudBase
+- 无后端：奖品编码在链接里，刮奖进度存在浏览器本地
 - PWA：Service Worker + Manifest
 
 ## 🤖 AI 协作开发

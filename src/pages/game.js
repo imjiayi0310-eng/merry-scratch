@@ -30,6 +30,9 @@ const GamePage = (() => {
     scratchCount = 0;
     scratchedPositions = [];
     window._scratchedWins = [];
+    // 清掉上一局留下的界面
+    ['discHint', 'discCounter'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+    ['prizeOverlay', 'summaryOverlay', 'bottomCta'].forEach(id => document.getElementById(id).classList.remove('show'));
 
     // 加载链接数据
     if (linkId === 'demo') {
@@ -42,15 +45,11 @@ const GamePage = (() => {
       ];
       maxScratches = 5;
     } else {
-      try {
-        const data = await CloudBase.getLink(linkId);
-        if (!data) { alert('链接无效'); Router.navigate('home'); return; }
-        prizes = data.prizes || [];
-        maxScratches = data.maxScratches || 5;
-        treeId = data.treeId || 1;
-        const saved = await CloudBase.getReceiverState(linkId);
-        if (saved) { scratchCount = saved.scratchCount || 0; scratchedPositions = saved.scratchedPositions || []; window._scratchedWins = saved.wins || []; }
-      } catch (err) { alert('加载失败，请重试'); Router.navigate('home'); return; }
+      const data = LinkStore.getLink(linkId);
+      if (!data) { alert('链接无效或不完整，请让朋友重新发一次'); Router.navigate('home'); return; }
+      ({ prizes, maxScratches, treeId } = data);
+      const saved = LinkStore.getReceiverState(linkId);
+      if (saved) { scratchCount = saved.scratchCount || 0; scratchedPositions = saved.scratchedPositions || []; window._scratchedWins = saved.wins || []; }
     }
 
     // Canvas 元素
@@ -80,8 +79,6 @@ const GamePage = (() => {
         state = 'tree';
         ParticleSystem.fadeOutIdleStars();
         guideEl.style.opacity = '0';
-        // 埋点：第一次开始刮
-        CloudBase.trackEvent('scratch_started', { linkId }).catch(() => {});
       }
       SoundManager.startScratch();
     };
@@ -227,6 +224,8 @@ const GamePage = (() => {
         scratchCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
         updateCounter();
         setupDiscTouch();
+        // 重新打开已刮完的链接：直接看总结，不能再刮
+        if (scratchCount >= maxScratches) finish();
       }, 1500);
     }
   }
@@ -406,24 +405,23 @@ const GamePage = (() => {
     }
 
     if (linkId !== 'demo') {
-      CloudBase.saveReceiverState(linkId, {
-        scratchCount, linkId,
-        scratchedPositions: scratchedPositions,
+      LinkStore.saveReceiverState(linkId, {
+        scratchCount, scratchedPositions,
         wins: window._scratchedWins || [],
-      }).catch(() => {});
-      // 埋点：刮完一次
-      CloudBase.trackEvent('scratch_completed', { linkId, pos, type: prize.type }).catch(() => {});
+      });
     }
 
     updateCounter();
-    if (scratchCount >= maxScratches) {
-      state = 'done';
-      // 延迟显示总结弹窗 + CTA
-      setTimeout(() => {
-        showSummary();
-        document.getElementById('bottomCta').classList.add('show');
-      }, 500);
-    }
+    if (scratchCount >= maxScratches) finish();
+  }
+
+  function finish() {
+    state = 'done';
+    // 延迟显示总结弹窗 + CTA
+    setTimeout(() => {
+      showSummary();
+      document.getElementById('bottomCta').classList.add('show');
+    }, 500);
   }
 
   function updateCounter() {
@@ -442,7 +440,13 @@ const GamePage = (() => {
     const list = document.getElementById('summaryList');
     if (wins.length > 0) {
       const em = {'香草冰淇淋':'🍦','圣诞大餐':'🍽️','仙女棒':'✨','一条围巾':'🧣','立刻见面吧':'💝'};
-      list.innerHTML = wins.map(w => `${em[w.content]||'🎁'} ${w.content}`).join('<br>');
+      // 奖品内容来自链接，只能当纯文本显示
+      list.innerHTML = '';
+      wins.forEach(w => {
+        const row = document.createElement('div');
+        row.textContent = `${em[w.content]||'🎁'} ${w.content}`;
+        list.appendChild(row);
+      });
     } else {
       list.innerHTML = '虽然没有中奖…<br>但圣诞快乐 🎄';
     }
@@ -451,9 +455,6 @@ const GamePage = (() => {
 
   window.closePrizePopup = () => document.getElementById('prizeOverlay').classList.remove('show');
   window.goToCreate = () => {
-    // 裂变来源：把当前链接记为父链接，接收者变新赠送者时继承
-    sessionStorage.setItem('merry_parent_link', linkId);
-    CloudBase.trackEvent('cta_clicked', { linkId }).catch(() => {});
     hide();
     Router.navigate('create');
   };
