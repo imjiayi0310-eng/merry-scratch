@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="theme-color" content="#000000">
-  <link rel="stylesheet" href="src/styles/main-x4.css">
+  <link rel="stylesheet" href="src/styles/main.css?v=8">
 </head>
 <body>
 
@@ -167,15 +167,14 @@ return{init,activate,capture,deactivate}})();
 <script src="renderer/scratch-layer.js?v=7"></script>
 <script src="renderer/particle-system.js?v=7"></script>
 <script src="renderer/sound-manager.js?v=7"></script>
-<script src="renderer/app.js?v=7"></script>
 <script src="src/pages/home.js?v=7"></script>
 <script>
 // ===== 视频页（内联）=====
 const VideoPage=(()=>{let c,r,x;async function s(p){c=document.getElementById('page-video');if(!c)return;c.classList.add('active');r=p.redirect||'game';var v=c.querySelector('video'),sp=c.querySelector('.video-splash'),pb=c.querySelector('.progress-bar'),pt=c.querySelector('.progress-text'),sk=c.querySelector('.video-skip'),id=p.id||'';if(sessionStorage.getItem('mv_'+id)){n(id);return}sp.style.display='flex';v.style.display='none';if(pb)pb.style.width='0%';if(pt)pt.textContent='0%';if(x)x.abort();v.muted=true;x=new XMLHttpRequest();x.open('GET','assets/intro.mp4',true);x.responseType='blob';x.onprogress=e=>{if(e.lengthComputable){var pct=Math.round(e.loaded/e.total*100);if(pb)pb.style.width=pct+'%';if(pt)pt.textContent=pct+'%'}};x.onload=()=>{if(pb)pb.style.width='100%';if(pt)pt.textContent='100%';v.src=URL.createObjectURL(x.response);if(pb)pb.style.width='100%';if(pt)pt.textContent='100%';sp.innerHTML='<div class=\"splash-title\">Merry Scratch</div><div class=\"splash-subtitle\">圣诞刮刮乐</div><div style=\"margin-top:20px;padding:14px 40px;border:1px solid rgba(255,200,140,0.4);border-radius:30px;background:rgba(255,200,140,0.1);color:rgba(255,225,190,0.8);font-size:16px;letter-spacing:3px;cursor:pointer\" id=\"playBtn\">▶ 点击播放</div>';document.getElementById('playBtn').onclick=()=>{sp.style.display='none';v.style.display='block';v.muted=false;v.play().catch(()=>{})}};x.onerror=()=>{sp.style.display='none';v.style.display='none';if(sk)sk.style.display='block'};x.send();v.onended=()=>{sessionStorage.setItem('mv_'+id,'1');n(id)}}function n(id){if(x)x.abort();c.classList.remove('active');c.querySelector('video').pause();var p=id?'id='+id:'';var t=Router.getParams().treeId||'1';Router.navigate('game',p+(p?'&':'')+'treeId='+t)}function h(){if(x)x.abort();if(c)c.classList.remove('active');c.querySelector('video').pause()}window.skipVideo=()=>{if(x)x.abort();var id=Router.getParams().id||'';sessionStorage.setItem('mv_'+id,'1');n(id)};return{show:s,hide:h}})();
 Router.register('video',VideoPage);
 </script>
-<script src="src/pages/create-v2.js"></script>
-<script src="src/pages/game-1781691698.js"></script>
+<script src="src/pages/create.js?v=8"></script>
+<script src="src/pages/game.js?v=8"></script>
 <script>
   // 全局点击处理：首页按钮
   document.querySelectorAll('.home-btn').forEach(btn => {
